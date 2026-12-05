@@ -66,12 +66,17 @@ describe("Écran d'import : export / import de fichier chiffré et Drive", () =>
     const urlSpy = vi.fn(() => 'blob:mock')
     Object.defineProperty(URL, 'createObjectURL', { value: urlSpy, configurable: true, writable: true })
     Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true, writable: true })
+    // happy-dom ignore `download` et navigue vers l'URL du lien, contrairement à
+    // un navigateur : on neutralise le clic, sinon le routage re-rend l'écran.
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
 
     view().querySelector<HTMLButtonElement>('#bk-export')!.click()
     submitPassword(IMPORT_PW)
 
     await waitFor(() => expect(bkMsg().textContent).toContain('Sauvegarde exportée au format .json chiffré'))
     expect(urlSpy).toHaveBeenCalled()
+    expect(clickSpy).toHaveBeenCalledOnce()
+    clickSpy.mockRestore()
     expect(modal().hidden).toBe(true)
   })
 
