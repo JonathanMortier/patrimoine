@@ -37,7 +37,14 @@ export function currentRoute(): Route {
   return (ROUTES.some((r) => r.id === hash) ? hash : 'dashboard') as Route
 }
 
+// Dernière route rendue : permet d'ignorer l'événement `hashchange` quand
+// navigate() a déjà pris en charge le changement.
+let renderedRoute: Route | null = null
+
 export function navigate(route: Route): void {
+  // Renseigné avant d'écrire le hash : vaut que l'événement soit émis de façon
+  // synchrone ou différée.
+  renderedRoute = route
   location.hash = `#/${route}`
   // Rend immédiatement pour ne pas dépendre du déclenchement de l'événement
   // `hashchange` (différences selon navigateur / mode webview standalone).
@@ -59,11 +66,7 @@ function showRenderError(view: HTMLElement, err: unknown): void {
 let bound = false
 
 export function mountApp(root: HTMLElement): void {
-  if (bound) {
-    root.replaceChildren()
-  } else {
-    bound = true
-  }
+  if (bound) root.replaceChildren()
 
   const nav = ROUTES.map((r) => `          <button class="tab" data-route="${r.id}"><span class="icon">${r.icon}</span><span>${r.label}</span></button>`).join('\n')
 
@@ -79,7 +82,11 @@ ${nav}
   `
 
   if (!bound) {
-    window.addEventListener('hashchange', render)
+    bound = true
+    // Retour/avance du navigateur ou URL modifiée à la main.
+    window.addEventListener('hashchange', () => {
+      if (currentRoute() !== renderedRoute) render()
+    })
   }
 
   root.querySelector('#btn-lock')!.addEventListener('click', () => {
@@ -98,6 +105,7 @@ function render(): void {
   const view = document.getElementById('view')
   if (!view) return
   const active = currentRoute()
+  renderedRoute = active
 
   const title = document.querySelector('.topbar h1')
   if (title) {
