@@ -58,6 +58,9 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               path,
+              // Sans `branch`, l'écriture vise la branche par défaut alors que
+              // le `sha` vient de la branche poussée : GitHub la refuse.
+              branch: context.ref.replace('refs/heads/', ''),
               message: 'chore: update coverage badge',
               content,
               sha: current ? current.sha : undefined,
