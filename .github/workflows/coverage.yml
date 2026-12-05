@@ -49,7 +49,8 @@ jobs:
             }).catch(() => ({ data: null }));
 
             const content = fs.readFileSync(path, 'base64');
-            if (current && current.content === content) {
+            // L'API renvoie le base64 découpé en lignes.
+            if (current && current.content.replace(/\n/g, '') === content) {
               core.info('Badge unchanged, skipping commit.');
               return;
             }
