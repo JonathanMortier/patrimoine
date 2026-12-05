@@ -4,7 +4,7 @@ Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: tr
 
 import 'fake-indexeddb/auto'
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mountApp, type Route } from '../../app'
 import { deleteDb } from '../../db'
 import { monthRepo } from '../../db/repos/months'
@@ -24,6 +24,15 @@ function view(): HTMLElement {
 }
 
 describe('navigation avec mois déjà enregistrés', () => {
+  // Les mois en dur ci-dessous (2026-11, 2026-12) supposent un « mois courant »
+  // antérieur : seule `Date` est figée, les timers restent réels pour waitFor.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-15T12:00:00Z') })
+  })
+  afterAll(() => {
+    vi.useRealTimers()
+  })
+
   // Laisse terminer les handlers async (#save → save → re-render) avant le
   // deleteDb() du beforeEach suivant, sinon fake-indexeddb reste bloqué.
   afterEach(() => new Promise((r) => setTimeout(r, 20)))
